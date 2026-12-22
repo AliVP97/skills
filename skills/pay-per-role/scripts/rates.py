@@ -3,6 +3,12 @@
 Usage:
     python3 rates.py <pay-rates.json> --list
     python3 rates.py <pay-rates.json> <role> <level>
+    python3 rates.py <pay-rates.json> --card --need backend:senior --need design:mid \
+        [--anchor toman|usd|mid] [--today YYYY-MM-DD] [--out internal/rates-v1.json]
+
+`--card` writes the rate card that project-estimation-assistant reads in its roles step
+(see the shared contract). The anchor is the user's decision: without --anchor every
+`rate` stays null and the card says the anchor is pending.
 
 Each level row stores its range at its own reference month (ref_cpi_month), so inflation is
 counted once, from that month to the latest CPI index. The role's `uplift` multiplies both
@@ -12,6 +18,8 @@ salary into an hourly rate.
 import argparse
 import json
 import sys
+from datetime import date, timedelta
+from pathlib import Path
 
 LEVELS = ("junior", "mid", "senior", "lead")
 REQUIRED_CONSTANTS = ("employer_factor", "productive_hours_month", "usd_window_points", "usd_jump_threshold")
@@ -43,7 +51,7 @@ def load(path):
 
 def cpi_factor(data, ref_month):
     """Latest CPI divided by the CPI of the reference month. Stops if either is missing."""
-    cpi = data["cpi"]
+    cpi = {k: v for k, v in data["cpi"].items() if v is not None}
     if not cpi:
         raise RateError("cpi is empty; add the Statistical Centre indices to pay-rates.json")
     if not ref_month:
@@ -160,19 +168,117 @@ def render(result):
     return "\n".join(lines)
 
 
+ANCHORS = ("toman", "usd", "mid")
+DEFAULT_CARD_DAYS = 30
+ROUND_TO = 1000
+
+
+def midpoint(pair):
+    return (pair[0] + pair[1]) / 2
+
+
+def pick_rate(result, anchor):
+    """One hourly rate (toman) from the chosen anchor, or (None, reason)."""
+    if anchor is None:
+        return None, "anchor not chosen yet"
+    mids = {k: midpoint(result[k]["hourly"]) for k in ("toman", "usd") if k in result}
+    if anchor == "mid":
+        if len(mids) < 2:
+            return None, "anchor 'mid' needs both a toman and a usd range"
+        value = sum(mids.values()) / 2
+    elif anchor in mids:
+        value = mids[anchor]
+    else:
+        return None, f"no {anchor} range for this level"
+    return round(value / ROUND_TO) * ROUND_TO, None
+
+
+def build_card(data, needs, anchor, today):
+    """Rate card for the roles a project needs. A bad row becomes an item with `error`, not a crash."""
+    days = data["constants"].get("card_valid_days", DEFAULT_CARD_DAYS)
+    card = {
+        "kind": "rate-card",
+        "created": today.isoformat(),
+        "valid_until": (today + timedelta(days=days)).isoformat(),
+        "anchor": anchor,
+        "currency": "toman",
+        "unit": "hour",
+        "items": [],
+        "warnings": [],
+    }
+    if anchor is None:
+        card["warnings"].append("anchor not chosen: show both ranges to the user and ask which anchor sets the price")
+    for need in needs:
+        role, _, level = need.partition(":")
+        item = {"role": role, "level": level, "rate": None}
+        try:
+            result = compute(data, role, level)
+        except RateError as exc:
+            item["error"] = str(exc)
+            card["items"].append(item)
+            continue
+        item["source"] = result["source"]
+        for key in ("toman", "usd"):
+            if key in result:
+                item[f"{key}_hourly"] = [round(v) for v in result[key]["hourly"]]
+        item["rate"], reason = pick_rate(result, anchor)
+        if reason and anchor is not None:
+            item["error"] = reason
+        item["warnings"] = result["warnings"]
+        card["items"].append(item)
+    return card
+
+
+def render_card(card):
+    lines = [f"rate card {card['created']} (valid until {card['valid_until']}), anchor: {card['anchor'] or 'pending'}"]
+    for it in card["items"]:
+        head = f"{it['role']}/{it['level']}"
+        if "error" in it and "source" not in it:
+            lines.append(f"- {head}: ERROR {it['error']}")
+            continue
+        parts = [f"{k}: {money(it[k + '_hourly'][0])}-{money(it[k + '_hourly'][1])}" for k in ("toman", "usd") if k + "_hourly" in it]
+        rate = money(it["rate"]) if it["rate"] is not None else "null"
+        lines.append(f"- {head}: rate {rate} toman/h ({'; '.join(parts)})" + (f" [{it['error']}]" if "error" in it else ""))
+        lines += [f"    WARNING: {w}" for w in it["warnings"]]
+    lines += [f"WARNING: {w}" for w in card["warnings"]]
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Role pay rates (CPI-indexed toman and USD-anchored).")
     parser.add_argument("rates_file", help="path to pay-rates.json")
     parser.add_argument("role", nargs="?", help="role name, e.g. backend")
     parser.add_argument("level", nargs="?", choices=LEVELS, help="junior, mid, senior or lead")
     parser.add_argument("--list", action="store_true", help="list roles and the levels that have data")
+    parser.add_argument("--card", action="store_true", help="build the rate card for --need role:level items")
+    parser.add_argument("--need", action="append", default=[], metavar="ROLE:LEVEL", help="a role and level the project needs")
+    parser.add_argument("--anchor", choices=ANCHORS, help="the user's chosen anchor for the card's single rate")
+    parser.add_argument("--today", help="card date, YYYY-MM-DD (default: today)")
+    parser.add_argument("--out", help="write the card as JSON here; never overwrites an existing file")
     args = parser.parse_args(argv)
 
-    if not args.list and not (args.role and args.level):
-        parser.error("give <role> <level>, or --list")
+    if args.card:
+        bad = [n for n in args.need if ":" not in n]
+        if not args.need or bad:
+            parser.error("--card needs at least one --need role:level")
+    elif not args.list and not (args.role and args.level):
+        parser.error("give <role> <level>, --list, or --card")
     try:
         data = load(args.rates_file)
-        if args.list:
+        if args.card:
+            try:
+                today = date.fromisoformat(args.today) if args.today else date.today()
+            except ValueError:
+                raise RateError(f"bad --today '{args.today}' (use YYYY-MM-DD)")
+            card = build_card(data, args.need, args.anchor, today)
+            if args.out:
+                out = Path(args.out)
+                if out.exists():
+                    raise RateError(f"{out} already exists; write the next version number instead of overwriting")
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print(render_card(card))
+        elif args.list:
             print("\n".join(list_roles(data)))
         else:
             print(render(compute(data, args.role, args.level)))

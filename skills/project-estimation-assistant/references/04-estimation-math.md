@@ -70,4 +70,4 @@
 
 ## پایان مرحله
 
-`python3 scripts/estimate.py check internal/estimate-vN.json` بدون خطا. هشدارها را یکی‌یکی ببین: نرخ نامشخص، حاشیه‌ی تعریف‌نشده، تأیید قدیمی تیم و فرض خالی.
+`python3 scripts/estimate.py check internal/estimate-vN.json` بدون خطا. هشدارها را یکی‌یکی ببین: نرخ نامشخص، حاشیه‌ی تعریف‌نشده، تأیید قدیمی تیم و فرض خالی. کارت نرخ منقضی خطاست: `pay-per-role` را دوباره اجرا کن و `rates-vN+1.json` را بگیر، چون جهش دلار نرخ‌ها را کهنه می‌کند.

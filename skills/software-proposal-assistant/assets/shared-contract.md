@@ -54,6 +54,7 @@
 | `quick-range-vN.json` و `quick-range-vN.md` | برآورد | پروپوزال، مرحله‌ی ۱ |
 | `estimate-vN.json` و `estimate-vN.md` | برآورد | پروپوزال، مراحل ۳ تا ۸ |
 | `price-sheet-vN.md` | پروپوزال، مرحله‌ی ۳ | پروپوزال، مراحل ۴ و ۷ |
+| `rates-vN.json` | pay-per-role | برآورد (مرحله‌ی ۳)، پروپوزال (برآورد دستی) |
 | `change-CN.json` و `change-CN.md` | برآورد | پروپوزال، مرحله‌ی ۸ |
 | `legal-review-vN.md`، `client-simulation-vN.md`، `final-check-vN.md` | پروپوزال | |
 
@@ -168,3 +169,22 @@ O، M و P ساعت خوش‌بینانه، محتمل و بدبینانه‌ا�
 - **چیزی نساز:** سابقه، مشتری، نرخ، عضو تیم یا پیمانکار. چیزی که معلوم نیست یا پرسیده می‌شود یا با برچسب «فرض» نوشته می‌شود.
 - **اطلاعات متغیر** (قیمت، در دسترس بودن، نرخ ارز، نرخ بازار، تعطیلات) منبع و تاریخ در `facts.md` دارد؛ وگرنه برچسب «تأیید نشده» می‌خورد.
 - **نوشتن در فایل‌های شخصی** (`settings.md`، `facts.md`، `outcome-log.md`، `legal-clauses.md`، `pay-rates.json`) و **commit و push پوشه‌ی کاری** فقط با تأیید کاربر.
+
+## ۸. کارت نرخ: رابط pay-per-role و برآورد
+
+نرخ بازار نقش‌ها فقط یک جا حساب می‌شود: Skill `pay-per-role` (بر اساس `pay-rates.json` و `facts.md` پوشه‌ی کاری). Skillها جدا نصب می‌شوند و کد هم را اجرا نمی‌کنند، پس رابط‌شان یک فایل است: `internal/rates-vN.json`.
+
+```
+{"kind": "rate-card", "created": "YYYY-MM-DD", "valid_until": "YYYY-MM-DD",
+ "anchor": "toman | usd | mid | null", "currency": "toman", "unit": "hour",
+ "items": [{"role", "level", "rate", "toman_hourly": [lo, hi], "usd_hourly": [lo, hi],
+            "source", "warnings", "error"}],
+ "warnings": []}
+```
+
+- تاریخ‌ها میلادی‌اند (`YYYY-MM-DD`)، چون `pay-per-role` فقط کتابخانه‌ی استاندارد دارد.
+- `rate` تومان به ازای ساعت است و فقط وقتی پر می‌شود که کاربر لنگر را انتخاب کرده باشد؛ تصمیم لنگر هیچ‌وقت با Skill نیست. ردیفی که `error` دارد `rate: null` است.
+- اعتبار کارت پیش‌فرض ۳۰ روز است (همان مدت نرخ بازار در `facts.md`).
+- دستیار برآورد در مرحله‌ی ۳ نقش‌ها و سطح‌ها را می‌دهد، کارت را می‌گیرد و `rate` و `rate_card` (فایل و `valid_until`) را در `estimate-vN.json` می‌نویسد؛ `estimate.py check` کارت منقضی را خطا می‌گیرد.
+- اگر `pay-per-role` نصب نیست یا داده ندارد، دستیار برآورد به نرخ وب‌سرچ منبع‌دار برمی‌گردد (با برچسب «برآورد بازار»).
+- ساعتی‌ها داخلی‌اند و مثل نرخ‌های دیگر به کارفرما نمی‌رسند.

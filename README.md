@@ -6,7 +6,7 @@ Agent skills for freelance developers who take on projects from Iranian clients.
 
 ## Skills
 
-Two of the skills work as one system (a third, `pay-per-role`, shares the workspace and contract). The proposal assistant runs the process and hands step 3 (the estimate) to the estimation assistant. Each skill still works on its own: without the estimation assistant, step 3 falls back to a manual estimate table, and the estimation assistant answers stand-alone questions such as "how long would this take and what would it need?".
+The three skills work as one system. `pay-per-role` is the rate source for the estimation assistant: step 3 of an estimate takes its role rates from a rate card (`internal/rates-vN.json`) that `pay-per-role` writes. The proposal assistant runs the process and hands step 3 (the estimate) to the estimation assistant. Each skill still works on its own: without the estimation assistant, step 3 falls back to a manual estimate table, and the estimation assistant answers stand-alone questions such as "how long would this take and what would it need?".
 
 | Skill | What it does |
 | --- | --- |

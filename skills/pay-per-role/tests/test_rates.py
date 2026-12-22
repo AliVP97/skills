@@ -1,6 +1,10 @@
 """Run: python3 -m unittest discover -s skills/pay-per-role/tests"""
+from pathlib import Path
 import copy
+import json
 import sys
+import tempfile
+from datetime import date
 import unittest
 from pathlib import Path
 
@@ -93,6 +97,46 @@ class RatesTest(unittest.TestCase):
     def test_missing_level_argument_exits_cleanly(self):
         with self.assertRaises(SystemExit):
             rates.main(["x.json", "backend"])
+
+    def test_null_cpi_values_are_ignored(self):
+        d = copy.deepcopy(BASE)
+        d["cpi"]["1405-09"] = None
+        self.assertAlmostEqual(rates.cpi_factor(d, "1404-12")[0], 1.2)
+
+    def test_card_without_anchor_has_null_rates_and_a_warning(self):
+        card = rates.build_card(BASE, ["backend:senior"], None, date(2026, 12, 1))
+        self.assertIsNone(card["items"][0]["rate"])
+        self.assertTrue(card["warnings"])
+        self.assertEqual(card["valid_until"], "2026-12-31")
+
+    def test_card_anchor_picks_midpoint_rounded(self):
+        t = rates.build_card(BASE, ["backend:senior"], "toman", date(2026, 12, 1))["items"][0]
+        u = rates.build_card(BASE, ["backend:senior"], "usd", date(2026, 12, 1))["items"][0]
+        m = rates.build_card(BASE, ["backend:senior"], "mid", date(2026, 12, 1))["items"][0]
+        self.assertEqual(t["rate"], round(sum(t["toman_hourly"]) / 2, -3))
+        self.assertEqual(u["rate"], round(sum(u["usd_hourly"]) / 2, -3))
+        self.assertEqual(m["rate"], round((sum(t["toman_hourly"]) / 2 + sum(u["usd_hourly"]) / 2) / 2, -3))
+
+    def test_card_bad_row_does_not_stop_other_rows(self):
+        card = rates.build_card(BASE, ["backend:senior", "ghost:lead"], "toman", date(2026, 12, 1))
+        self.assertIn("error", card["items"][1])
+        self.assertIsNotNone(card["items"][0]["rate"])
+
+    def test_card_anchor_without_matching_range_is_an_error_row(self):
+        d = copy.deepcopy(BASE)
+        d["roles"]["backend"]["senior"]["usd_monthly_range"] = None
+        item = rates.build_card(d, ["backend:senior"], "usd", date(2026, 12, 1))["items"][0]
+        self.assertIsNone(item["rate"])
+        self.assertIn("no usd range", item["error"])
+
+    def test_card_cli_writes_once_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "r.json", Path(tmp) / "internal" / "rates-v1.json"
+            src.write_text(json.dumps(BASE))
+            args = [str(src), "--card", "--need", "backend:senior", "--anchor", "toman", "--today", "2026-12-01", "--out", str(out)]
+            self.assertEqual(rates.main(args), 0)
+            self.assertEqual(json.loads(out.read_text())["kind"], "rate-card")
+            self.assertEqual(rates.main(args), 1)
 
 
 if __name__ == "__main__":

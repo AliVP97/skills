@@ -3,9 +3,10 @@
   "employer_factor": 1.23,
   "productive_hours_month": 138.67,
   "usd_window_points": 3,
-  "usd_jump_threshold": 0.10,
+  "usd_jump_threshold": 0.1,
   "divergence_threshold": 0.25,
-  "usd_base_date": null
+  "usd_base_date": null,
+  "card_valid_days": 30
  },
  "cpi": {
   "1404-12": null
