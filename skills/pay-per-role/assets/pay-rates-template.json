@@ -1,0 +1,23 @@
+{
+ "constants": {
+  "employer_factor": 1.23,
+  "productive_hours_month": 138.67,
+  "usd_window_points": 3,
+  "usd_jump_threshold": 0.10
+ },
+ "cpi": {
+  "1404-12": 542.3
+ },
+ "usd_quotes": [],
+ "roles": {
+  "backend": {
+   "uplift": 1,
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [110000000, 110000000],
+    "usd_monthly_range": null,
+    "source": "example: replace with a dated source from facts.md"
+   }
+  }
+ }
+}
