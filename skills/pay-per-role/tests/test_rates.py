@@ -34,6 +34,7 @@ BASE = {
                 "toman_monthly_range": [100, 200],
                 "usd_monthly_range": [1, 2],
                 "source": "test",
+                "checked": "1405-09-01",
             },
         }
     },
@@ -159,6 +160,24 @@ class RatesTest(unittest.TestCase):
             self.assertEqual([i["role"] for i in card["items"]], ["backend", "pm"])
             self.assertEqual(card["items"][0]["rate"], 1371000)
             self.assertEqual(card["created"], "1405-08-11")
+
+    def test_stale_or_undated_pay_range_gets_no_rate(self):
+        for checked in ("1405-05-01", None):
+            d = copy.deepcopy(BASE)
+            d["roles"]["backend"]["senior"]["checked"] = checked
+            item = rates.build_card(d, ["backend:senior"], "toman", date(2026, 12, 1))["items"][0]
+            self.assertIsNone(item["rate"])
+            self.assertIn("research it again", item["error"])
+
+    def test_saved_card_carries_no_pay_ranges_or_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "rates-v1.json"
+            card = rates.build_card(BASE, ["backend:senior"], "toman", date(2026, 12, 1))
+            rates.write_card(card, out)
+            item = json.loads(out.read_text())["items"][0]
+            self.assertFalse(set(item) & set(rates.PRIVATE_ITEM_KEYS))
+            self.assertIsNotNone(item["rate"])
+            self.assertEqual(item["data_checked"], "1405-09-01")
 
 
 if __name__ == "__main__":

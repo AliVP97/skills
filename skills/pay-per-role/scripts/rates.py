@@ -126,7 +126,7 @@ def cpi_factor(data, ref_month):
     if not ref_month:
         raise RateError("this level has a toman range but no ref_cpi_month")
     if ref_month not in cpi:
-        raise RateError(f"cpi has no index for {ref_month}; add it with its source to pay-rates.json and facts.md")
+        raise RateError(f"cpi has no index for {ref_month}; add it with its source to pay-rates.json and sources.md")
     latest = max(cpi)
     return cpi[latest] / cpi[ref_month], latest
 
@@ -239,6 +239,9 @@ def render(result):
 
 ANCHORS = ("toman", "usd", "mid")
 DEFAULT_CARD_DAYS = 30
+DEFAULT_DATA_DAYS = 30
+# Pay ranges and sources stay in the pay-data file; a card saved into a project never carries them.
+PRIVATE_ITEM_KEYS = ("toman_hourly", "usd_hourly", "source")
 ROUND_TO = 1000
 
 
@@ -260,6 +263,17 @@ def pick_rate(result, anchor):
     else:
         return None, f"no {anchor} range for this level"
     return round(value / ROUND_TO) * ROUND_TO, None
+
+
+def staleness(data, row, today):
+    """Why a level's pay range can no longer be trusted, or None. Pay ranges move fast here."""
+    days = data["constants"].get("data_valid_days", DEFAULT_DATA_DAYS)
+    if not row.get("checked"):
+        return "pay range has no 'checked' date; research it again before using it"
+    age = (today - parse_jalali(row["checked"])).days
+    if age > days:
+        return f"pay range was checked {age} days ago (limit {days}); research it again"
+    return None
 
 
 def build_card(data, needs, anchor, today):
@@ -287,6 +301,9 @@ def build_card(data, needs, anchor, today):
             card["items"].append(item)
             continue
         item["source"] = result["source"]
+        row = data["roles"][role][level]
+        item["data_checked"] = row.get("checked")
+        stale = staleness(data, row, today)
         for key in ("toman", "usd"):
             if key in result:
                 item[f"{key}_hourly"] = [round(v) for v in result[key]["hourly"]]
@@ -294,6 +311,8 @@ def build_card(data, needs, anchor, today):
         if reason and anchor is not None:
             item["error"] = reason
         item["warnings"] = result["warnings"]
+        if stale:
+            item["rate"], item["error"] = None, stale
         card["items"].append(item)
     return card
 
@@ -328,7 +347,8 @@ def write_card(card, out):
     if out.exists():
         raise RateError(f"{out} already exists; write the next version number instead of overwriting")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    slim = dict(card, items=[{k: v for k, v in item.items() if k not in PRIVATE_ITEM_KEYS} for item in card["items"]])
+    out.write_text(json.dumps(slim, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def render_card(card):

@@ -6,7 +6,8 @@
   "usd_jump_threshold": 0.1,
   "divergence_threshold": 0.25,
   "usd_base_date": null,
-  "card_valid_days": 30
+  "card_valid_days": 30,
+  "data_valid_days": 30
  },
  "cpi": {
   "1404-12": null
@@ -19,7 +20,8 @@
     "ref_cpi_month": "1404-12",
     "toman_monthly_range": null,
     "usd_monthly_range": null,
-    "source": ""
+    "source": "",
+    "checked": null
    }
   }
  }
