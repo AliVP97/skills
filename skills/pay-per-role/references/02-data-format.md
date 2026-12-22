@@ -1,6 +1,6 @@
 # قالب داده‌ی نرخ نقش‌ها
 
-فایل `pay-rates.json` در `data/` همین Skill، داخل clone خصوصی مخزن Skillها، نگه داشته می‌شود (نه در پوشه‌ی کاری). قالب خالی در `assets/pay-rates-template.json` است.
+فایل `pay-rates.json` در `data/` همین Skill، داخل clone مخزن Skillها، نگه داشته می‌شود (نه در پوشه‌ی کاری). قالب خالی در `assets/pay-rates-template.json` است.
 
 ## بخش‌ها
 

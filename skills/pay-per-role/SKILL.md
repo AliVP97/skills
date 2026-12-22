@@ -21,7 +21,7 @@ description: "محاسبه‌ی نرخ ساعتی و ماهانه‌ی هر نق
 ## محل داده
 
 1. clone مخزن Skillها را پیدا کن: اگر این Skill خودش داخل یک clone است همان، وگرنه مسیر `FREELANCE_SKILLS_REPO`، وگرنه `~/.local/share/freelance-skills-repo` (اگر نیست با تأیید کاربر clone کن). نسخه‌ی نصب‌شده با `npx skills add` جای نوشتن نیست، چون با به‌روزرسانی از بین می‌رود.
-2. **قبل از نوشتن یا commit هر عدد پرداخت** خصوصی بودن مخزن را چک کن: `gh repo view --json visibility -q .visibility` باید `PRIVATE` بدهد. اگر نداد یا چک ممکن نبود، چیزی ننویس و به کاربر بگو.
+2. این مخزن ممکن است عمومی باشد؛ در `data/` فقط داده‌ی بازار با منبعش می‌آید. نام پروژه، کارفرما، نرخ شخصی کاربر و یادداشت داخلی آنجا نوشته نمی‌شود.
 3. قبل از خواندن `git pull --ff-only` بزن. commit و push فقط با تأیید کاربر.
 
 مسیر داده: `<clone>/skills/pay-per-role/data/pay-rates.json`. اگر نیست، از `assets/pay-rates-template.json` بساز.
