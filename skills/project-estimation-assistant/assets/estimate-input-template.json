@@ -33,7 +33,7 @@
       "roles": ["backend"],
       "rate": null,
       "rate_source": "",
-      "rate_card": {"file": "rates-v1.json", "valid_until": "YYYY-MM-DD"},
+      "rate_card": {"file": "rates-v1.json", "valid_until": "1405-01-01"},
       "pricing": "hourly",
       "weekly_hours": 20,
       "_note": "kind یکی از self, team, subcontractor, unknown. rate را از کارت نرخ (rates-vN.json، خروجی pay-per-role) بردار و rate_card را با همان فایل و valid_until کارت پر کن؛ اگر نرخ از خود آن نفر یا کاربر آمده، rate_card را حذف کن. برای قیمت ثابت: pricing=fixed و fixed_quotes={\"M1\": مبلغ}. weekly_hours مجری نامشخص یک فرض است؛ در فرض‌ها هم بنویس."

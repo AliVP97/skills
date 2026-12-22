@@ -4,6 +4,7 @@
 
 - New skill `pay-per-role`, the rate source of project estimation: hourly and monthly rates per role and level, anchored in toman (CPI-indexed from each level's reference month) and in USD (rolling average of free-market quotes). Flags a dollar jump from the last pricing date and a gap between the two anchors, each with a configurable threshold. `scripts/rates.py` does all arithmetic and stops with a clear message on missing CPI, empty dollar quotes or a level without a source; unit tests are in `tests/`.
 - Rate card (`internal/rates-vN.json`, section 8 of the shared contract) connects the skills: `rates.py --card` builds it, the user picks the anchor, and estimation step 3 reads role rates from it before falling back to web search. `estimate.py check` rejects an expired card; the proposal skill's manual estimate can read it too.
+- Rate card dates are Jalali like the rest of the workspace (stdlib conversion, checked against `jdatetime`). `rates.py - --legacy OLD.json` converts an old flat `rates-vN.json` into a card, and `references/03-migration.md` describes bootstrapping `pay-rates.json` from `facts.md` without guessing numbers or double-counting inflation.
 - The shared contract is now shipped by three skills and lists `pay-rates.json` and `rates-vN.json`.
 
 ## 0.3.0 - 2026-10-17

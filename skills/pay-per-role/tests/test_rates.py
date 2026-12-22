@@ -107,7 +107,8 @@ class RatesTest(unittest.TestCase):
         card = rates.build_card(BASE, ["backend:senior"], None, date(2026, 12, 1))
         self.assertIsNone(card["items"][0]["rate"])
         self.assertTrue(card["warnings"])
-        self.assertEqual(card["valid_until"], "2026-12-31")
+        self.assertEqual(card["created"], "1405-09-10")
+        self.assertEqual(card["valid_until"], "1405-10-10")
 
     def test_card_anchor_picks_midpoint_rounded(self):
         t = rates.build_card(BASE, ["backend:senior"], "toman", date(2026, 12, 1))["items"][0]
@@ -133,10 +134,31 @@ class RatesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             src, out = Path(tmp) / "r.json", Path(tmp) / "internal" / "rates-v1.json"
             src.write_text(json.dumps(BASE))
-            args = [str(src), "--card", "--need", "backend:senior", "--anchor", "toman", "--today", "2026-12-01", "--out", str(out)]
+            args = [str(src), "--card", "--need", "backend:senior", "--anchor", "toman", "--today", "1405-09-10", "--out", str(out)]
             self.assertEqual(rates.main(args), 0)
             self.assertEqual(json.loads(out.read_text())["kind"], "rate-card")
             self.assertEqual(rates.main(args), 1)
+
+    def test_jalali_conversion_known_dates_and_roundtrip(self):
+        self.assertEqual(rates.gregorian_to_jalali(date(2026, 3, 21)), (1405, 1, 1))
+        self.assertEqual(rates.parse_jalali("۱۴۰۵/۰۸/۱۱"), rates.jalali_to_gregorian(1405, 8, 11))
+        day = date(2020, 1, 1)
+        for _ in range(3000):
+            self.assertEqual(rates.parse_jalali(rates.format_jalali(day)), day)
+            day = date.fromordinal(day.toordinal() + 1)
+        with self.assertRaises(rates.RateError):
+            rates.parse_jalali("1405-07-31")  # Mehr has 30 days
+
+    def test_legacy_flat_file_becomes_a_rate_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, out = Path(tmp) / "rates-v3.json", Path(tmp) / "rates-v4.json"
+            old.write_text(json.dumps({"_note": "n", "backend": {"rate": 1371000, "source": "s"}, "pm": {"rate": 5}}))
+            self.assertEqual(rates.main(["-", "--legacy", str(old), "--today", "1405-08-11", "--out", str(out)]), 0)
+            card = json.loads(out.read_text())
+            self.assertEqual(card["anchor"], "legacy")
+            self.assertEqual([i["role"] for i in card["items"]], ["backend", "pm"])
+            self.assertEqual(card["items"][0]["rate"], 1371000)
+            self.assertEqual(card["created"], "1405-08-11")
 
 
 if __name__ == "__main__":

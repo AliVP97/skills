@@ -24,7 +24,6 @@ import math
 import re
 import sys
 from copy import deepcopy
-from datetime import date
 
 try:
     import jdatetime
@@ -390,13 +389,11 @@ def validate(est, s, people, tasks, today):
         card = p.get("rate_card")
         if card:
             try:
-                valid_until = date.fromisoformat(str(card.get("valid_until")))
-            except ValueError:
-                errors.append(f"کارت نرخ «{p.get('name')}»: valid_until باید به قالب YYYY-MM-DD میلادی (همان‌طور که در فایل rates-vN.json آمده) باشد.")
-            else:
-                if valid_until < today.togregorian():
+                if parse_jdate(card.get("valid_until")) < today:
                     errors.append(f"کارت نرخ «{p.get('name')}» منقضی شده ({card['valid_until']}). "
                                   "Skill محاسبه‌ی نرخ نقش‌ها (pay-per-role) را دوباره اجرا کن و کارت نسخه‌ی بعد را بگیر.")
+            except EstimateError:
+                errors.append(f"کارت نرخ «{p.get('name')}»: valid_until باید تاریخ شمسی (مثل 1405-09-10) و برابر فایل rates-vN.json باشد.")
             if p.get("rate") is None:
                 warnings.append(f"کارت نرخ «{p.get('name')}» ثبت شده ولی rate خالی است؛ احتمالاً لنگر کارت هنوز انتخاب نشده.")
         if p.get("kind") != "self" and p.get("pricing") == "hourly" and p.get("rate") is None:

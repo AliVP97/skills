@@ -175,14 +175,15 @@ O، M و P ساعت خوش‌بینانه، محتمل و بدبینانه‌ا�
 نرخ بازار نقش‌ها فقط یک جا حساب می‌شود: Skill `pay-per-role` (بر اساس `pay-rates.json` و `facts.md` پوشه‌ی کاری). Skillها جدا نصب می‌شوند و کد هم را اجرا نمی‌کنند، پس رابط‌شان یک فایل است: `internal/rates-vN.json`.
 
 ```
-{"kind": "rate-card", "created": "YYYY-MM-DD", "valid_until": "YYYY-MM-DD",
- "anchor": "toman | usd | mid | null", "currency": "toman", "unit": "hour",
+{"kind": "rate-card", "created": "1405-08-11", "valid_until": "1405-09-11",
+ "anchor": "toman | usd | mid | legacy | null", "currency": "toman", "unit": "hour",
  "items": [{"role", "level", "rate", "toman_hourly": [lo, hi], "usd_hourly": [lo, hi],
             "source", "warnings", "error"}],
  "warnings": []}
 ```
 
-- تاریخ‌ها میلادی‌اند (`YYYY-MM-DD`)، چون `pay-per-role` فقط کتابخانه‌ی استاندارد دارد.
+- تاریخ‌ها شمسی‌اند (`1405-08-11`)، مثل بقیه‌ی پوشه‌ی کاری.
+- فایل‌های قدیمی `rates-vN.json` که فقط نقش و `rate` دارند (بدون `kind`) با `rates.py - --legacy <فایل> --today <تاریخ ساخت> --out <نسخه‌ی بعد>` به کارت تبدیل می‌شوند. سطح و لنگر در آن‌ها نامعلوم است (`anchor: legacy`، `level: null`) و کارت هشدار می‌دهد.
 - `rate` تومان به ازای ساعت است و فقط وقتی پر می‌شود که کاربر لنگر را انتخاب کرده باشد؛ تصمیم لنگر هیچ‌وقت با Skill نیست. ردیفی که `error` دارد `rate: null` است.
 - اعتبار کارت پیش‌فرض ۳۰ روز است (همان مدت نرخ بازار در `facts.md`).
 - دستیار برآورد در مرحله‌ی ۳ نقش‌ها و سطح‌ها را می‌دهد، کارت را می‌گیرد و `rate` و `rate_card` (فایل و `valid_until`) را در `estimate-vN.json` می‌نویسد؛ `estimate.py check` کارت منقضی را خطا می‌گیرد.

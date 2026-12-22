@@ -4,7 +4,11 @@ Usage:
     python3 rates.py <pay-rates.json> --list
     python3 rates.py <pay-rates.json> <role> <level>
     python3 rates.py <pay-rates.json> --card --need backend:senior --need design:mid \
-        [--anchor toman|usd|mid] [--today YYYY-MM-DD] [--out internal/rates-v1.json]
+        [--anchor toman|usd|mid] [--today 1405-08-11] [--out internal/rates-v1.json]
+    python3 rates.py - --legacy <old-rates-vN.json> --today 1405-08-11 --out internal/rates-v4.json
+
+Dates are Jalali (1405-08-11), like the rest of the workspace. `--legacy` (pass `-` instead of a
+pay-rates.json) converts an old flat rates file (role -> {rate, source}) into a rate card so earlier projects keep working.
 
 `--card` writes the rate card that project-estimation-assistant reads in its roles step
 (see the shared contract). The anchor is the user's decision: without --anchor every
@@ -28,6 +32,71 @@ DEFAULT_DIVERGENCE = 0.25
 
 class RateError(Exception):
     """Bad or missing input; the message is meant for the user."""
+
+
+G_DAYS = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def gregorian_to_jalali(day):
+    """(jy, jm, jd) for a datetime.date; standard arithmetic algorithm, no dependency."""
+    gy, gm, gd = day.year, day.month, day.day
+    gy2 = gy + 1 if gm > 2 else gy
+    days = 355666 + 365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400 + gd + G_DAYS[gm - 1]
+    jy = -1595 + 33 * (days // 12053)
+    days %= 12053
+    jy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        jy += (days - 1) // 365
+        days = (days - 1) % 365
+    if days < 186:
+        return jy, 1 + days // 31, 1 + days % 31
+    return jy, 7 + (days - 186) // 30, 1 + (days - 186) % 30
+
+
+def jalali_to_gregorian(jy, jm, jd):
+    jy += 1595
+    days = -355668 + 365 * jy + (jy // 33) * 8 + ((jy % 33) + 3) // 4 + jd
+    days += (jm - 1) * 31 if jm < 7 else (jm - 7) * 30 + 186
+    gy = 400 * (days // 146097)
+    days %= 146097
+    if days > 36524:
+        days -= 1
+        gy += 100 * (days // 36524)
+        days %= 36524
+        if days >= 365:
+            days += 1
+    gy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        gy += (days - 1) // 365
+        days = (days - 1) % 365
+    gd = days + 1
+    leap = (gy % 4 == 0 and gy % 100 != 0) or gy % 400 == 0
+    month_len = (0, 31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    gm = 1
+    while gm < 13 and gd > month_len[gm]:
+        gd -= month_len[gm]
+        gm += 1
+    return date(gy, gm, gd)
+
+
+def parse_jalali(text):
+    """'1405-08-11' (Latin or Persian digits, '/' allowed) -> datetime.date."""
+    clean = str(text).translate(DIGITS).strip().replace("/", "-")
+    try:
+        jy, jm, jd = (int(part) for part in clean.split("-"))
+        day = jalali_to_gregorian(jy, jm, jd)
+    except (ValueError, IndexError):
+        raise RateError(f"bad Jalali date '{text}' (use 1405-08-11)")
+    if gregorian_to_jalali(day) != (jy, jm, jd):
+        raise RateError(f"'{text}' is not a real Jalali date")
+    return day
+
+
+def format_jalali(day):
+    return "%04d-%02d-%02d" % gregorian_to_jalali(day)
 
 
 def money(value):
@@ -198,8 +267,8 @@ def build_card(data, needs, anchor, today):
     days = data["constants"].get("card_valid_days", DEFAULT_CARD_DAYS)
     card = {
         "kind": "rate-card",
-        "created": today.isoformat(),
-        "valid_until": (today + timedelta(days=days)).isoformat(),
+        "created": format_jalali(today),
+        "valid_until": format_jalali(today + timedelta(days=days)),
         "anchor": anchor,
         "currency": "toman",
         "unit": "hour",
@@ -229,10 +298,43 @@ def build_card(data, needs, anchor, today):
     return card
 
 
+def convert_legacy(path, created):
+    """Old flat file (role -> {rate, source, ...}) as a rate card. Level and anchor are unknown, so say so."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            old = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RateError(f"cannot read {path}: {exc}")
+    card = {
+        "kind": "rate-card", "created": format_jalali(created),
+        "valid_until": format_jalali(created + timedelta(days=DEFAULT_CARD_DAYS)),
+        "anchor": "legacy", "currency": "toman", "unit": "hour", "items": [],
+        "warnings": ["converted from an old rates file: levels and anchor are unknown; "
+                     "check the inflation base month for double counting before reusing"],
+    }
+    if old.get("_note"):
+        card["note"] = old["_note"]
+    for role, row in old.items():
+        if isinstance(row, dict) and isinstance(row.get("rate"), (int, float)):
+            card["items"].append({"role": role, "level": None, "rate": row["rate"],
+                                  "source": row.get("source", ""), "warnings": []})
+    if not card["items"]:
+        raise RateError(f"{path} has no role with a numeric 'rate'")
+    return card
+
+
+def write_card(card, out):
+    out = Path(out)
+    if out.exists():
+        raise RateError(f"{out} already exists; write the next version number instead of overwriting")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def render_card(card):
     lines = [f"rate card {card['created']} (valid until {card['valid_until']}), anchor: {card['anchor'] or 'pending'}"]
     for it in card["items"]:
-        head = f"{it['role']}/{it['level']}"
+        head = f"{it['role']}/{it['level'] or '?'}"
         if "error" in it and "source" not in it:
             lines.append(f"- {head}: ERROR {it['error']}")
             continue
@@ -253,30 +355,32 @@ def main(argv=None):
     parser.add_argument("--card", action="store_true", help="build the rate card for --need role:level items")
     parser.add_argument("--need", action="append", default=[], metavar="ROLE:LEVEL", help="a role and level the project needs")
     parser.add_argument("--anchor", choices=ANCHORS, help="the user's chosen anchor for the card's single rate")
-    parser.add_argument("--today", help="card date, YYYY-MM-DD (default: today)")
+    parser.add_argument("--today", help="card date, Jalali 1405-08-11 (default: today)")
+    parser.add_argument("--legacy", metavar="OLD_RATES_JSON", help="convert an old flat rates file into a rate card")
     parser.add_argument("--out", help="write the card as JSON here; never overwrites an existing file")
     args = parser.parse_args(argv)
 
-    if args.card:
+    if args.legacy:
+        if not args.today or not args.out:
+            parser.error("--legacy needs --today (the date the old rates were made) and --out")
+    elif args.card:
         bad = [n for n in args.need if ":" not in n]
         if not args.need or bad:
             parser.error("--card needs at least one --need role:level")
     elif not args.list and not (args.role and args.level):
         parser.error("give <role> <level>, --list, or --card")
     try:
+        if args.legacy:
+            card = convert_legacy(args.legacy, parse_jalali(args.today))
+            write_card(card, args.out)
+            print(render_card(card))
+            return 0
         data = load(args.rates_file)
         if args.card:
-            try:
-                today = date.fromisoformat(args.today) if args.today else date.today()
-            except ValueError:
-                raise RateError(f"bad --today '{args.today}' (use YYYY-MM-DD)")
+            today = parse_jalali(args.today) if args.today else date.today()
             card = build_card(data, args.need, args.anchor, today)
             if args.out:
-                out = Path(args.out)
-                if out.exists():
-                    raise RateError(f"{out} already exists; write the next version number instead of overwriting")
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_text(json.dumps(card, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                write_card(card, args.out)
             print(render_card(card))
         elif args.list:
             print("\n".join(list_roles(data)))
