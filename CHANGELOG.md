@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New skill `pay-per-role`: hourly and monthly rates per role and level, anchored in toman (CPI-indexed from each level's reference month) and in USD (rolling average of free-market quotes). Flags a dollar jump from the last pricing date and a gap between the two anchors, each with a configurable threshold. `scripts/rates.py` does all arithmetic and stops with a clear message on missing CPI, empty dollar quotes or a level without a source; unit tests are in `tests/`.
+- The shared contract is now shipped by three skills and lists `pay-rates.json` in the workspace.
+
 ## 0.3.0 - 2026-10-17
 
 - One workspace folder for everything: personal files and `projects/<id>/{client,internal}/` now live together in `~/.config/freelance-skills/`, which can be a private git repo shared across devices. Nothing is written into the project's own repo any more, so the `.gitignore` checks are gone.

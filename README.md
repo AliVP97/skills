@@ -6,12 +6,13 @@ Agent skills for freelance developers who take on projects from Iranian clients.
 
 ## Skills
 
-The two skills work as one system. The proposal assistant runs the process and hands step 3 (the estimate) to the estimation assistant. Each skill still works on its own: without the estimation assistant, step 3 falls back to a manual estimate table, and the estimation assistant answers stand-alone questions such as "how long would this take and what would it need?".
+Two of the skills work as one system (a third, `pay-per-role`, shares the workspace and contract). The proposal assistant runs the process and hands step 3 (the estimate) to the estimation assistant. Each skill still works on its own: without the estimation assistant, step 3 falls back to a manual estimate table, and the estimation assistant answers stand-alone questions such as "how long would this take and what would it need?".
 
 | Skill | What it does |
 | --- | --- |
 | [`software-proposal-assistant`](skills/software-proposal-assistant) | Takes a vague project offer through eight steps: screening (go / go with conditions / decline), discovery, estimate and price sheet, proposal writing, risk and legal review against Iranian practice, a simulated-client critique, a pass/fail check before sending, and negotiation with an outcome log. Works in Persian and writes milestone-priced proposals in Toman. |
 | [`project-estimation-assistant`](skills/project-estimation-assistant) | Researches and compares solutions (custom build, ready-made, low-code; domestic services first, national-internet resilience), estimates effort with three-point estimates and an 80% target, plans roles and team size against the client's deadline, prices hosting, services and post-handover support, builds a Jalali schedule, and prices change requests. A bundled script does all arithmetic and dates. |
+| [`pay-per-role`](skills/pay-per-role) | Computes hourly and monthly rates per role and level (junior to lead) with two anchors: toman indexed by the Statistical Centre CPI from the level's reference month, and USD priced at a 3- or 6-point average of free-market quotes. Flags a dollar jump past a threshold and a gap between the anchors, and leaves the choice of anchor to you. A bundled script does all arithmetic. |
 
 ## Install
 
@@ -28,7 +29,7 @@ npx skills add AliVP97/skills --agent claude-code --global
 
 You can also pass the full URL: `npx skills add https://github.com/AliVP97/skills`. `npx skills add --help` lists all options and `npx skills update` pulls newer versions.
 
-The estimation assistant runs `scripts/estimate.py`, which needs Python 3.9+ and `jdatetime` (`pip install jdatetime`).
+The estimation assistant runs `scripts/estimate.py`, which needs Python 3.9+ and `jdatetime` (`pip install jdatetime`). `pay-per-role` runs `scripts/rates.py` (Python 3.9+, standard library only); its tests run with `python3 -m unittest discover -s skills/pay-per-role/tests`.
 
 ## Before first use
 
@@ -77,6 +78,11 @@ skills/
     references/        one file per phase
     assets/            shared contract, settings section, estimate JSON and package templates, checklists
     scripts/estimate.py
+  pay-per-role/
+    SKILL.md           entry point: inputs, rules, steps
+    references/        formulas and the pay-rates.json format
+    assets/            shared contract, pay-rates template
+    scripts/rates.py   tests/test_rates.py
 scripts/validate_skills.py
 CHANGELOG.md
 ```
@@ -88,7 +94,7 @@ CHANGELOG.md
 Clone the repo first: `git clone https://github.com/AliVP97/skills.git`.
 
 1. **Edit** the files under `skills/<name>/`. Keep `SKILL.md` short (under about 500 lines) and put per-step detail in `references/`. When you add a rule, write down why it matters; a rule with a reason generalises to cases the example did not cover.
-2. **Shared contract:** `assets/shared-contract.md` exists in both skills and must stay byte-identical, because each skill is installed on its own and cannot read the other's files. Edit both copies together.
+2. **Shared contract:** `assets/shared-contract.md` exists in all three skills and must stay byte-identical, because each skill is installed on its own and cannot read the others' files. Edit all copies together.
 3. **Validate:** `pip install pyyaml && python3 scripts/validate_skills.py`. It checks frontmatter (a stray colon in `description` silently breaks a skill), name and folder agreement, description length, that every `references/`, `assets/` and `scripts/` path mentioned in a skill exists, that bundled scripts compile, and that the shared contract copies match.
 4. **Try it** in a throwaway project, not inside this repo (the CLI also scans `.claude/skills/`, so a test copy inside the repo shows up as a duplicate):
    ```bash

@@ -3,10 +3,12 @@
   "employer_factor": 1.23,
   "productive_hours_month": 138.67,
   "usd_window_points": 3,
-  "usd_jump_threshold": 0.10
+  "usd_jump_threshold": 0.10,
+  "divergence_threshold": 0.25,
+  "usd_base_date": null
  },
  "cpi": {
-  "1404-12": 542.3
+  "1404-12": null
  },
  "usd_quotes": [],
  "roles": {
@@ -14,9 +16,9 @@
    "uplift": 1,
    "senior": {
     "ref_cpi_month": "1404-12",
-    "toman_monthly_range": [110000000, 110000000],
+    "toman_monthly_range": null,
     "usd_monthly_range": null,
-    "source": "example: replace with a dated source from facts.md"
+    "source": ""
    }
   }
  }
