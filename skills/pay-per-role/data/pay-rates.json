@@ -1,0 +1,441 @@
+{
+ "constants": {
+  "employer_factor": 1.23,
+  "productive_hours_month": 138.67,
+  "usd_window_months": 3,
+  "usd_window_max_months": 6,
+  "usd_volatility_threshold": 0.15,
+  "usd_jump_threshold": 0.1,
+  "divergence_threshold": 0.25,
+  "usd_base_date": null,
+  "card_valid_days": 30,
+  "data_valid_days": 30
+ },
+ "cpi": {
+  "1404-12": 542.3,
+  "1405-07": 761.8,
+  "1405-08": 797.5
+ },
+ "usd_quotes": [
+  {
+   "date": "1405-04-15",
+   "toman": 179146,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  },
+  {
+   "date": "1405-05-15",
+   "toman": 189113,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  },
+  {
+   "date": "1405-06-15",
+   "toman": 221120,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  },
+  {
+   "date": "1405-07-15",
+   "toman": 258732,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  },
+  {
+   "date": "1405-08-15",
+   "toman": 268141,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  },
+  {
+   "date": "1405-09-15",
+   "toman": 289216,
+   "source": "tgju.org price_dollar_rl, monthly average of daily closes"
+  }
+ ],
+ "roles": {
+  "backend": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     20333333,
+     34333333
+    ],
+    "usd_monthly_range": [
+     181,
+     306
+    ],
+    "source": "Jobvision 1405 report p.182, 154, 190, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     33333333,
+     51666667
+    ],
+    "usd_monthly_range": [
+     297,
+     461
+    ],
+    "source": "Jobvision 1405 report p.183, 155, 191, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     51250000,
+     72250000
+    ],
+    "usd_monthly_range": [
+     457,
+     645
+    ],
+    "source": "Jobvision 1405 report p.184, 156, 166, 192, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     72250000,
+     91750000
+    ],
+    "usd_monthly_range": [
+     645,
+     819
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.184, 156, 166, 192, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "frontend": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     16000000,
+     27000000
+    ],
+    "usd_monthly_range": [
+     143,
+     241
+    ],
+    "source": "Jobvision 1405 report p.200, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     30000000,
+     45000000
+    ],
+    "usd_monthly_range": [
+     268,
+     402
+    ],
+    "source": "Jobvision 1405 report p.201, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     48000000,
+     66000000
+    ],
+    "usd_monthly_range": [
+     428,
+     589
+    ],
+    "source": "Jobvision 1405 report p.202, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     66000000,
+     75000000
+    ],
+    "usd_monthly_range": [
+     589,
+     669
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.202, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "mobile": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     14000000,
+     27000000
+    ],
+    "usd_monthly_range": [
+     125,
+     241
+    ],
+    "source": "Jobvision 1405 report p.227, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     44000000,
+     59000000
+    ],
+    "usd_monthly_range": [
+     393,
+     526
+    ],
+    "source": "Jobvision 1405 report p.228, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     59000000,
+     69000000
+    ],
+    "usd_monthly_range": [
+     526,
+     616
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.228, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "devops": {
+   "uplift": 1.0,
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     32000000,
+     49000000
+    ],
+    "usd_monthly_range": [
+     286,
+     437
+    ],
+    "source": "Jobvision 1405 report p.345, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     48000000,
+     68000000
+    ],
+    "usd_monthly_range": [
+     428,
+     607
+    ],
+    "source": "Jobvision 1405 report p.348, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     68000000,
+     80000000
+    ],
+    "usd_monthly_range": [
+     607,
+     714
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.348, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "qa": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     20000000,
+     37000000
+    ],
+    "usd_monthly_range": [
+     178,
+     330
+    ],
+    "source": "Jobvision 1405 report p.145, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     34000000,
+     51000000
+    ],
+    "usd_monthly_range": [
+     303,
+     455
+    ],
+    "source": "Jobvision 1405 report p.146, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     44000000,
+     58000000
+    ],
+    "usd_monthly_range": [
+     393,
+     518
+    ],
+    "source": "Jobvision 1405 report p.147, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     58000000,
+     71000000
+    ],
+    "usd_monthly_range": [
+     518,
+     634
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.147, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "pm": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     23000000,
+     44000000
+    ],
+    "usd_monthly_range": [
+     205,
+     393
+    ],
+    "source": "Jobvision 1405 report p.449, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     57000000,
+     87000000
+    ],
+    "usd_monthly_range": [
+     509,
+     776
+    ],
+    "source": "Jobvision 1405 report p.451, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     87000000,
+     109000000
+    ],
+    "usd_monthly_range": [
+     776,
+     973
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.451, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "design": {
+   "uplift": 1.0,
+   "junior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     22000000,
+     36000000
+    ],
+    "usd_monthly_range": [
+     196,
+     321
+    ],
+    "source": "Jobvision 1405 report p.365, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     29000000,
+     42000000
+    ],
+    "usd_monthly_range": [
+     259,
+     375
+    ],
+    "source": "Jobvision 1405 report p.366, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     45000000,
+     68000000
+    ],
+    "usd_monthly_range": [
+     402,
+     607
+    ],
+    "source": "Jobvision 1405 report p.367, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     68000000,
+     89000000
+    ],
+    "usd_monthly_range": [
+     607,
+     794
+    ],
+    "source": "ESTIMATE from senior P75-P90; Jobvision 1405 report p.367, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  },
+  "security": {
+   "uplift": 1.15,
+   "mid": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     28000000,
+     41000000
+    ],
+    "usd_monthly_range": [
+     250,
+     366
+    ],
+    "source": "Jobvision 1405 report p.350, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "senior": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     53000000,
+     72000000
+    ],
+    "usd_monthly_range": [
+     473,
+     642
+    ],
+    "source": "Jobvision 1405 report p.353, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   },
+   "lead": {
+    "ref_cpi_month": "1404-12",
+    "toman_monthly_range": [
+     71000000,
+     86000000
+    ],
+    "usd_monthly_range": [
+     634,
+     767
+    ],
+    "source": "Jobvision 1405 report p.354, net pay received end-1404; data/sources.md",
+    "checked": "1405-10-01"
+   }
+  }
+ }
+}
