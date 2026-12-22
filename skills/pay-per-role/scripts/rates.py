@@ -26,8 +26,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 LEVELS = ("junior", "mid", "senior", "lead")
-REQUIRED_CONSTANTS = ("employer_factor", "productive_hours_month", "usd_window_points", "usd_jump_threshold")
+REQUIRED_CONSTANTS = ("employer_factor", "productive_hours_month", "usd_jump_threshold")
 DEFAULT_DIVERGENCE = 0.25
+# Dollar window in calendar months; it widens when the rate swings more than the threshold.
+DEFAULT_USD_MONTHS = 3
+DEFAULT_USD_MAX_MONTHS = 6
+DEFAULT_USD_VOLATILITY = 0.15
 
 
 class RateError(Exception):
@@ -131,16 +135,46 @@ def cpi_factor(data, ref_month):
     return cpi[latest] / cpi[ref_month], latest
 
 
+def month_index(text):
+    """'1405-08-11' -> a running month number, so windows can cross a year."""
+    year, month = str(text).split("-")[:2]
+    return int(year) * 12 + int(month) - 1
+
+
+def usd_window(quotes, months):
+    """Quotes of the last `months` calendar months, counted back from the latest quote."""
+    first = month_index(quotes[-1]["date"]) - months + 1
+    return [q for q in quotes if month_index(q["date"]) >= first]
+
+
 def usd_stats(data):
-    """Rolling average of the last N quotes, how many were used, and the jump from the base point."""
+    """Average dollar over a calendar-month window, plus the jump from the base point.
+
+    Each month counts once (its quotes are averaged first), so a week with many quotes does not
+    pull the result. The window is `usd_window_months`; if the quotes in it swing more than
+    `usd_volatility_threshold` ((max - min) / mean), it widens to `usd_window_max_months`.
+    """
     quotes = sorted(data["usd_quotes"], key=lambda q: q["date"])
     if not quotes:
-        raise RateError("usd_quotes is empty; add dated free-market dollar points (with sources in facts.md)")
+        raise RateError("usd_quotes is empty; add dated free-market dollar points (with sources in sources.md)")
     c = data["constants"]
-    chosen = quotes[-c["usd_window_points"]:]
-    avg = sum(q["toman"] for q in chosen) / len(chosen)
+    months = c.get("usd_window_months", DEFAULT_USD_MONTHS)
+    chosen = usd_window(quotes, months)
+    values = [q["toman"] for q in chosen]
+    swing = (max(values) - min(values)) / (sum(values) / len(values))
 
     notes = []
+    if swing > c.get("usd_volatility_threshold", DEFAULT_USD_VOLATILITY):
+        longer = max(months, c.get("usd_window_max_months", DEFAULT_USD_MAX_MONTHS))
+        if longer > months:
+            notes.append(f"dollar swung {swing:.0%} in {months} months; averaging {longer} months instead")
+            months, chosen = longer, usd_window(quotes, longer)
+
+    by_month = {}
+    for q in chosen:
+        by_month.setdefault(month_index(q["date"]), []).append(q["toman"])
+    avg = sum(sum(v) / len(v) for v in by_month.values()) / len(by_month)
+
     base_date = c.get("usd_base_date")
     base = next((q for q in quotes if q["date"] == base_date), None) if base_date else None
     if base is None:
@@ -151,7 +185,7 @@ def usd_stats(data):
             + f"; the jump is measured from {base['date']}, the oldest point in the window"
         )
     jump = quotes[-1]["toman"] / base["toman"] - 1
-    return avg, len(chosen), jump, notes
+    return {"average": avg, "months": months, "months_with_data": len(by_month), "jump": jump, "notes": notes}
 
 
 def list_roles(data):
@@ -193,17 +227,20 @@ def compute(data, role, level):
     usd = row.get("usd_monthly_range")
     u_mid = None
     if usd:
-        avg, used, jump, notes = usd_stats(data)
+        stats = usd_stats(data)
+        avg, jump = stats["average"], stats["jump"]
         lo, hi = (v * avg * uplift for v in usd)
         out["usd"] = {
-            "label": f"rolling average of {used} point(s): {money(avg)} toman",
+            "label": f"{stats['months']}-month average: {money(avg)} toman",
             "monthly": (lo, hi),
             "hourly": (lo * to_hourly, hi * to_hourly),
         }
-        out["notes"].extend(notes)
+        out["notes"].extend(stats["notes"])
         u_mid = (lo + hi) / 2
-        if used < c["usd_window_points"]:
-            out["warnings"].append(f"only {used} dollar point(s); the window needs {c['usd_window_points']}")
+        if stats["months_with_data"] < stats["months"]:
+            out["warnings"].append(
+                f"dollar quotes cover only {stats['months_with_data']} of {stats['months']} months in the window"
+            )
         if abs(jump) > c["usd_jump_threshold"]:
             out["warnings"].append(f"dollar moved {jump:+.1%} since the base point; prices need review")
 

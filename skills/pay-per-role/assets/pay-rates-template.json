@@ -2,7 +2,9 @@
  "constants": {
   "employer_factor": 1.23,
   "productive_hours_month": 138.67,
-  "usd_window_points": 3,
+  "usd_window_months": 3,
+  "usd_window_max_months": 6,
+  "usd_volatility_threshold": 0.15,
   "usd_jump_threshold": 0.1,
   "divergence_threshold": 0.25,
   "usd_base_date": null,

@@ -15,7 +15,7 @@ BASE = {
     "constants": {
         "employer_factor": 1.2,
         "productive_hours_month": 100,
-        "usd_window_points": 3,
+        "usd_window_months": 3,
         "usd_jump_threshold": 0.10,
         "divergence_threshold": 0.25,
         "usd_base_date": "2026-01",
@@ -57,6 +57,28 @@ class RatesTest(unittest.TestCase):
     def test_usd_average_uses_sorted_window(self):
         r = rates.compute(BASE, "backend", "senior")
         self.assertAlmostEqual(r["usd"]["monthly"][0], 1 * 113333.3333 * 1.5, places=2)
+
+    def test_usd_months_count_once_however_many_quotes(self):
+        quotes = [{"date": "1405-07-01", "toman": 100}, {"date": "1405-08-01", "toman": 103},
+                  {"date": "1405-09-01", "toman": 106}, {"date": "1405-09-08", "toman": 106}]
+        s = rates.usd_stats(data(usd_quotes=quotes))
+        self.assertAlmostEqual(s["average"], 103)
+        self.assertEqual(s["months"], 3)
+
+    def test_usd_window_widens_when_the_dollar_swings_across_a_year(self):
+        quotes = [{"date": d, "toman": t} for d, t in (
+            ("1404-09-01", 999), ("1404-11-01", 60), ("1404-12-01", 80), ("1405-01-01", 100),
+            ("1405-02-01", 110), ("1405-03-01", 120))]
+        s = rates.usd_stats(data(usd_quotes=quotes))
+        self.assertEqual(s["months"], 6)
+        self.assertEqual(s["months_with_data"], 5)  # 1404-10 has none; 1404-09 is outside
+        self.assertAlmostEqual(s["average"], (60 + 80 + 100 + 110 + 120) / 5)
+
+    def test_usd_old_quotes_stay_out_and_thin_window_warns(self):
+        quotes = [{"date": "1404-01-01", "toman": 1}, {"date": "1405-09-01", "toman": 100}]
+        r = rates.compute(data(usd_quotes=quotes), "backend", "senior")
+        self.assertAlmostEqual(r["usd"]["monthly"][0], 1 * 100 * 1.5)
+        self.assertTrue(any("only" in w and "months" in w for w in r["warnings"]))
 
     def test_jump_measured_from_base_date_not_first_quote(self):
         r = rates.compute(BASE, "backend", "senior")  # 130000 / 100000 = +30%
